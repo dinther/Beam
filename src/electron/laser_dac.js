@@ -304,6 +304,24 @@ class LaserDac {
     this.playing = true;
   }
 
+  /**
+   * Changes the rate of a running clock without restarting it.
+   *
+   * Time already elapsed is played at the old rate first. Restarting the clock
+   * instead discards that time, and a producer whose rate differs by a few pps
+   * from one message to the next would then be played at a fraction of it.
+   *
+   * @param {Number} rate
+   */
+  setRate(rate) {
+    if (!this.playing) {
+      this.play(rate);
+      return;
+    }
+    this.advance();
+    this.pointRate = rate;
+  }
+
   /** Stops the clock. The buffer keeps what it holds. */
   pause() {
     this.playing = false;

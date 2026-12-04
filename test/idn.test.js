@@ -141,7 +141,7 @@ async function discovery() {
   check('no relays', map.readUInt8(6), 0);
   check('one service', map.readUInt8(7), 1);
   check('service ID 1', map.readUInt8(8), 1);
-  check('typed as a laser projector', map.readUInt8(9), 1);
+  check('typed as a laser projector', map.readUInt8(9), 0x80);
   check('marked as the default', map.readUInt8(10) & 0x01, 1);
   check('a root service, behind no relay', map.readUInt8(11), 0);
   const serviceName = map.toString('ascii', 12, 32).replace(/\0.*$/, '');
@@ -311,6 +311,64 @@ async function stream() {
   const before = svc.playedTotal;
   await send(channelMessage({ samples, duration: 100, channel: 3 }));
   check('an unconfigured channel draws nothing', svc.playedTotal, before);
+
+  console.log('\n-- a rate that varies by a few pps keeps the clock running --');
+  {
+    // Rates derived from each chunk's duration differ slightly from message to
+    // message (29998, 30003, 30000). Restarting the clock on each change played
+    // a third of the points.
+    const rated = dac.serviceDac(5);
+    rated.clear();
+    for (let n = 0; n < 1000; n += 1) rated.push(0, 0, 0, 0, 0, 0);
+    rated.play(30000);
+    const start = rated.playedTotal;
+    [29998, 30003, 30000, 29998].forEach((rate) => {
+      clock.t += 5;
+      rated.setRate(rate);
+    });
+    clock.t += 5;
+    rated.tick();
+    // 25 ms at ~30 kpps is 750 points.
+    const count = rated.playedTotal - start;
+    check('25 ms of changing rates plays ~750 points', Math.abs(count - 750) <= 2, true);
+    rated.clear();
+  }
+
+  console.log('\n-- an acknowledge request is answered with the acknowledgement body --');
+  {
+    // laser-dac-rs rejects a reply shorter than header plus ten octets and
+    // drops the connection after four of them.
+    const request = (command, message) => new Promise((resolve) => {
+      client.once('message', (msg) => resolve(msg));
+      const packet = Buffer.from(message);
+      packet.writeUInt8(command, 0);
+      packet.writeUInt16BE(0x2345, 2);
+      client.send(packet, port, '127.0.0.1');
+    });
+    const ack = await request(CMD.MESSAGE_ACK, channelMessage({
+      dictionary, samples, duration: 100, channel: 4,
+    }));
+    check('answered with an acknowledge', ack.readUInt8(0), CMD.ACK);
+    check('the sequence is echoed', ack.readUInt16BE(2), 0x2345);
+    check('header plus twelve octets', ack.length, 16);
+    check('the struct says its own size', ack.readUInt8(4), 12);
+    check('result: received', ack.readInt8(5), 0);
+    check('the channel is not closed', ack.readUInt16BE(8) & 0x0002, 0);
+    check('the session has open channels', ack.readUInt8(10) & 0x01, 1);
+
+    clock.t += 1;
+    dac.tick();
+    const drawn = svc.playedTotal;
+    const closed = await request(CMD.CLOSE_ACK, channelMessage({
+      samples, duration: 100, channel: 4,
+    }));
+    clock.t += 1;
+    dac.tick();
+    check('a close is acknowledged too', closed.readUInt8(0), CMD.ACK);
+    check('with its result', closed.readInt8(5), 0);
+    check('the message a close carries is drawn', svc.playedTotal, drawn + samples.length);
+    check('then no channel is open', closed.readUInt8(10) & 0x01, 0);
+  }
 
   client.close();
   dac.stop();

@@ -112,8 +112,17 @@ const SERVICE_ID = 1;
 
 /** As many services as the renderer has laser tiles for. */
 const MAX_SERVICES = 16;
-const SERVICE_TYPE_LASER = 1;
+/** IDN-Hello service type for a standard laser projector; 0x80-0x83 are laser projectors. */
+const SERVICE_TYPE_LASER = 0x80;
 const FLAG_DEFAULT_SERVICE = 0x01;
+
+/** Acknowledgement body: size, result, input flags; pipeline flags, status, quality; latency. */
+const ACK_BYTES = 12;
+const ACK_RESULT_OK = 0x00;
+/** Pipeline event flag CnlClsd: the acknowledged message's channel is closed. */
+const PIPELINE_CHANNEL_CLOSED = 0x0002;
+/** Status flag SOCnl: the session has open channels. */
+const STATUS_OPEN_CHANNELS = 0x01;
 
 /** Channel message header: total size, CNL, chunk type, timestamp. */
 const CHANNEL_HEADER_BYTES = 8;
@@ -540,17 +549,26 @@ class IdnDac extends LaserDac {
         this.reply(CMD.MAP_RESPONSE, sequence, this.serviceMap(), rinfo);
         break;
       case CMD.MESSAGE:
-      case CMD.MESSAGE_ACK:
-        this.channelMessage(msg);
-        if (command === CMD.MESSAGE_ACK) this.reply(CMD.ACK, sequence, null, rinfo);
+      case CMD.MESSAGE_ACK: {
+        const channelId = this.channelMessage(msg);
+        if (command === CMD.MESSAGE_ACK) {
+          this.reply(CMD.ACK, sequence, this.acknowledgement(channelId), rinfo);
+        }
         break;
+      }
       case CMD.CLOSE:
       case CMD.CLOSE_ACK:
-      case CMD.ABORT:
+      case CMD.ABORT: {
+        // A graceful close may carry a last channel message, typically a blank
+        // frame, which is processed before the connection closes. Abort drops it.
+        const channelId = command === CMD.ABORT ? null : this.channelMessage(msg);
         this.channels.clear();
         this.pause();
-        if (command === CMD.CLOSE_ACK) this.reply(CMD.ACK, sequence, null, rinfo);
+        if (command === CMD.CLOSE_ACK) {
+          this.reply(CMD.ACK, sequence, this.acknowledgement(channelId), rinfo);
+        }
         break;
+      }
       default:
         break;
     }
@@ -638,7 +656,7 @@ class IdnDac extends LaserDac {
    */
   channelMessage(msg) {
     let at = HELLO_HEADER_BYTES;
-    if (msg.length < at + CHANNEL_HEADER_BYTES) return;
+    if (msg.length < at + CHANNEL_HEADER_BYTES) return null;
 
     let closing = false;
     const totalSize = msg.readUInt16BE(at);
@@ -651,7 +669,7 @@ class IdnDac extends LaserDac {
     // A channel carries its own dictionary, and it is resent periodically for
     // recovery rather than only when the channel opens.
     if (cnl & CNL_CONFIG) {
-      if (at + CONFIG_HEADER_BYTES > end) return;
+      if (at + CONFIG_HEADER_BYTES > end) return channelId;
       const words = msg.readUInt8(at) * 2; // 32 bit words hold two tags each
       const flags = msg.readUInt8(at + 1);
       at += CONFIG_HEADER_BYTES;
@@ -682,6 +700,28 @@ class IdnDac extends LaserDac {
       if (dac) this.samples(msg, at, end, decoder, chunkType, dac);
     }
     if (closing) this.channels.delete(channelId);
+    return channelId;
+  }
+
+  /**
+   * The acknowledgement body (IDN-Hello 6.3.3): struct size, result code,
+   * input and pipeline event flags, status, link quality, latency.
+   *
+   * Producers reject a reply without it; laser-dac-rs needs at least 10 octets
+   * and drops the connection after four short replies. Link quality and latency
+   * are 0, which the standard defines as unknown.
+   *
+   * @param {Number|null} channelId the channel of the acknowledged message
+   * @returns {Buffer}
+   */
+  acknowledgement(channelId) {
+    const body = Buffer.alloc(ACK_BYTES);
+    body.writeUInt8(ACK_BYTES, 0);
+    body.writeUInt8(ACK_RESULT_OK, 1);
+    const closed = channelId !== null && !this.channels.has(channelId);
+    body.writeUInt16BE(closed ? PIPELINE_CHANNEL_CLOSED : 0, 4);
+    body.writeUInt8(this.channels.size > 0 ? STATUS_OPEN_CHANNELS : 0, 6);
+    return body;
   }
 
   /**
@@ -716,7 +756,7 @@ class IdnDac extends LaserDac {
       // rate we had beats pegging the clock to the end of its range, which is
       // how a misread field turns into a buffer that overflows for ever.
       if (rate >= MIN_POINT_RATE && rate <= MAX_POINT_RATE) {
-        if (rate !== dac.pointRate) dac.play(rate);
+        if (rate !== dac.pointRate) dac.setRate(rate);
       } else if (!dac.playing) {
         dac.play(dac.pointRate || DEFAULT_POINT_RATE);
       }
