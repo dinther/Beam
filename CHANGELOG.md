@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-alpha.27
+
+### Lasers
+
+- IDN lasers announce themselves as laser projectors (service type 0x80), so producers that list only laser projectors, such as Lazura, find them.
+- IDN acknowledge requests are answered with the full acknowledgement. Producers that check it, such as Lazura, no longer drop the connection every second and a half.
+- An IDN close draws the last frame it carries, usually the blank.
+- An IDN stream whose rate varies by a few pps from one message to the next plays at its full rate. It played about a third of its points and blanked for moments.
+
 ## 0.1.0-alpha.26
 
 ### Lasers
