@@ -585,6 +585,7 @@ const PANEL_GLOW_FRAGMENT = `${hazeShaderPrelude() /* glsl */}
   uniform float sizeAtZeroHaze;
   uniform float sizeAtFullHaze;
   uniform float turbulence;
+  uniform float hazeSpeed;
   uniform float hazeScale;
   uniform float time;
 
@@ -669,7 +670,7 @@ const PANEL_GLOW_FRAGMENT = `${hazeShaderPrelude() /* glsl */}
       if (turbulence > 0.0) {
         vec3 world = (modelMatrix * vec4(p, 1.0)).xyz;
         vec3 coord = world / max(hazeScale, 0.01);
-        float churn = clamp(fogging(coord, time * turbulence / 15.0), 0.0, 1.0);
+        float churn = clamp(fogging(coord, time * turbulence * hazeSpeed / 15.0), 0.0, 1.0);
         falloff *= mix(1.0, churn, turbulence);
       }
 
@@ -906,6 +907,7 @@ function createPanel(params) {
       sizeAtZeroHaze: GLOW_UNIFORMS.sizeAtZeroHaze,
       sizeAtFullHaze: GLOW_UNIFORMS.sizeAtFullHaze,
       turbulence: GLOW_UNIFORMS.turbulence,
+      hazeSpeed: GLOW_UNIFORMS.hazeSpeed,
       hazeScale: GLOW_UNIFORMS.hazeScale,
       // The volume, and the cycling amount when built with it. Empty in mode 0.
       ...hazeUniforms(),

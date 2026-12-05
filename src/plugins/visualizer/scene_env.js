@@ -74,6 +74,11 @@ const STORED = {
     from: (value) => Number(value) / 100,
     to: (value) => value * 100,
   },
+  hazeSpeed: {
+    key: 'globalFoggingSpeed',
+    from: (value) => Number(value) / 100,
+    to: (value) => value * 100,
+  },
   hazeScale: {
     key: 'globalFoggingScale',
     from: (value) => Number(value),
@@ -103,6 +108,7 @@ class SceneEnvironment extends EventEmitter {
     this._hazeEnabled = stored('hazeEnabled');
     this._hazeDensity = stored('hazeDensity');
     this._hazeTurbulence = stored('hazeTurbulence');
+    this._hazeSpeed = stored('hazeSpeed');
     this._hazeScale = stored('hazeScale');
     this._houseLights = false;
   }
@@ -121,6 +127,7 @@ class SceneEnvironment extends EventEmitter {
     this.hazeEnabled = stored('hazeEnabled', source);
     this.hazeDensity = stored('hazeDensity', source);
     this.hazeTurbulence = stored('hazeTurbulence', source);
+    this.hazeSpeed = stored('hazeSpeed', source);
     this.hazeScale = stored('hazeScale', source);
   }
 
@@ -164,6 +171,16 @@ class SceneEnvironment extends EventEmitter {
     return this._hazeTurbulence;
   }
 
+  /** @type {Number} 0..2, multiplier on the drift rate; 1 is the turbulence's own speed */
+  set hazeSpeed(speed) {
+    const value = Number(speed);
+    this.publish('hazeSpeed', Math.min(Math.max(Number.isFinite(value) ? value : 1, 0), 2));
+  }
+
+  get hazeSpeed() {
+    return this._hazeSpeed;
+  }
+
   /**
    * How fast the haze travels, in **noise units a second**.
    *
@@ -187,7 +204,7 @@ class SceneEnvironment extends EventEmitter {
    * @type {Number} noise units a second
    */
   get hazeDriftRate() {
-    const speed = this._hazeTurbulence * this._hazeTurbulence * MAX_HAZE_SPEED;
+    const speed = this._hazeTurbulence * this._hazeTurbulence * MAX_HAZE_SPEED * this._hazeSpeed;
     return speed / Math.max(this._hazeScale, 0.01);
   }
 

@@ -61,6 +61,8 @@ const DEFAULTS = {
    * Only affects a fresh install; a stored setting wins.
    */
   globalFoggingTurbulences: 33,
+  /** Multiplier on the haze's travel and churn speed, as a percentage. */
+  globalFoggingSpeed: 100,
   /**
    * House light with the house lights up, in lux on a white floor. The scene
    * keeps two, because looking at a rig and looking at a show want different

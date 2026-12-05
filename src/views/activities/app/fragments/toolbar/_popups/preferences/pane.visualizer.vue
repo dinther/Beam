@@ -135,6 +135,18 @@
         :max="100"
       />
     </div>
+    <div
+      class="row"
+      :title="tips.hazeSpeed"
+    >
+      <span class="label">Turbulence speed (%)</span>
+      <uk-num-input
+        v-model="$show.visualizerHandle.globalFoggingSpeed"
+        class="span"
+        :min="0"
+        :max="200"
+      />
+    </div>
 
     <div class="section">
       Reference
@@ -251,6 +263,7 @@ export default {
         hazeIntensity: 'How much haze there is. None leaves a clean beam.',
         hazeScale: 'How wide one clump of haze is, in metres.',
         hazeTurbulence: 'How fast the haze moves and churns.',
+        hazeSpeed: 'Multiplies the turbulence speed. 100% is the speed Turbulence sets, 0% holds the haze still.',
         grid: 'Show the infinite reference grid.',
         gridSize: 'Metres between grid lines, and the distance the gizmo snaps by. The same on all three axes.',
         gridBrightness: 'How strongly the grid draws. What reads as subtle depends on the background behind it.',
@@ -388,6 +401,7 @@ export default {
       handle.globalFoggingDensity = initial.globalFoggingDensity;
       handle.globalFoggingScale = initial.globalFoggingScale;
       handle.globalFoggingTurbulences = initial.globalFoggingTurbulences;
+      handle.globalFoggingSpeed = initial.globalFoggingSpeed;
       handle.houseLightsUp = initial.houseLuxUp;
       handle.houseLightsDown = initial.houseLuxDown;
       handle.houseExposureUp = initial.houseEVUp;

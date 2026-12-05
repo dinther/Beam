@@ -738,6 +738,23 @@ class Visualizer {
   }
 
   /**
+   * Multiplier on how fast the haze travels and churns, as a percentage.
+   *
+   * @type {Number} 0..200
+   */
+  // eslint-disable-next-line class-methods-use-this
+  set globalFoggingSpeed(value) {
+    SceneEnv.hazeSpeed = (Number.isFinite(value)
+      ? Math.min(Math.max(value, 0), 200)
+      : Preferences.DEFAULTS.globalFoggingSpeed) / 100;
+  }
+
+  // eslint-disable-next-line class-methods-use-this
+  get globalFoggingSpeed() {
+    return SceneEnv.hazeSpeed * 100;
+  }
+
+  /**
    * Global scene brightness
    *
    * @type {Number}

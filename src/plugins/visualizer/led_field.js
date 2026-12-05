@@ -439,6 +439,7 @@ const GLOW_UNIFORMS = {
   sizeAtFullHaze: { value: GLOW_SIZE_AT_FULL_HAZE },
   turbulence: { value: SceneEnv.hazeTurbulence },
   hazeDrift: { value: SceneEnv.hazeDriftRate },
+  hazeSpeed: { value: SceneEnv.hazeSpeed },
   // The scene's feature size, not a private one -- see the note in GLOW_FRAGMENT.
   hazeScale: { value: SceneEnv.hazeScale },
   time: { value: 0 },
@@ -457,6 +458,7 @@ function syncEnvironment() {
   GLOW_UNIFORMS.hazeAmount.value = SceneEnv.hazeAmount;
   GLOW_UNIFORMS.turbulence.value = SceneEnv.hazeTurbulence;
   GLOW_UNIFORMS.hazeDrift.value = SceneEnv.hazeDriftRate;
+  GLOW_UNIFORMS.hazeSpeed.value = SceneEnv.hazeSpeed;
   GLOW_UNIFORMS.hazeScale.value = SceneEnv.hazeScale;
 
   if (!field.glow) return;
