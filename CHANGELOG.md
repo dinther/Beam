@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.0-alpha.28
+
+### Lasers
+
+- **Galvo analysis**: a button under a laser's Input in Fixture settings opens a popup on the laser's input stream. It shows live acceleration, step, reversals and edge use per axis against the ILDA test pattern at the fixture's rated pps, with LaserOS alongside. Capture and Stop analyse the recording and give a verdict: no harder on the galvos than the ILDA test pattern, or harder, and by how much.
+- A hot beam seen from inside its cone draws as one line. A wide beam drew as two lines, one at each edge.
+- A step between two points is drawn in the colour of the point it travels to, as a scanner does. A hot beam no longer has a thin sheet of its own colour on the side its path leaves from.
+
+### Haze
+
+- **Turbulence speed (%)** in Preferences, under Turbulence: 0-200 %, scales how fast the haze moves and churns. 100 % is the speed Turbulence sets.
+
 ## 0.1.0-alpha.27
 
 ### Lasers
