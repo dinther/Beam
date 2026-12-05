@@ -386,9 +386,23 @@ function makeBeamMaterial() {
         // screen direction, to the beam's own width at this end or the minimum
         // in pixels, whichever is wider. A diverging beam's edges are straight
         // lines, so the two ends place them.
-        vec2 sHere = (here.xy / here.w) * resolution;
-        vec2 sThere = (there.xy / there.w) * resolution;
-        vec2 dir = sHere - sThere;
+        // A beam passing the camera has its far end behind it, where the
+        // divide by w turns its screen position over. The direction is taken
+        // to the point where the ribbon crosses just in front of the camera.
+        float nearW = 1e-3;
+        vec4 toward = there;
+        if (toward.w < nearW) {
+          toward = mix(here, there, (here.w - nearW) / max(here.w - there.w, 1e-6));
+        }
+        vec4 from = here;
+        if (from.w < nearW) {
+          from = mix(there, here, (there.w - nearW) / max(there.w - here.w, 1e-6));
+        }
+        vec2 sHere = (from.xy / from.w) * resolution;
+        vec2 sThere = (toward.xy / toward.w) * resolution;
+        // Measured aperture to far end at both ends, so a side of +1 is the
+        // same side of the beam all along it rather than crossing over.
+        vec2 dir = (sHere - sThere) * (adist > 0.5 ? 1.0 : -1.0);
         float len = max(length(dir), 1e-4);
         vec2 perp = vec2(-dir.y, dir.x) / len;
         float metresPerPixel = vPerPixel * (isOrthographic ? 1.0 : here.w);
@@ -961,9 +975,12 @@ class Laser {
         const cz = (ptFar[b3 + 2] - ptFar[a3 + 2]) / BEAM_LENGTH;
         const swept = 2 * Math.asin(Math.min(Math.sqrt(cx * cx + cy * cy + cz * cz) / 2, 1));
         const perRadian = 1 / Math.max(swept, 1e-6);
-        const r = ptFlux[a3] * perRadian;
-        const g = ptFlux[a3 + 1] * perRadian;
-        const b = ptFlux[a3 + 2] * perRadian;
+        // A sample's position and colour go out together, so the mirror
+        // travels towards point i + 1 with its colour on: the step is drawn in
+        // that colour, not in the colour of the point it leaves.
+        const r = ptFlux[b3] * perRadian;
+        const g = ptFlux[b3 + 1] * perRadian;
+        const b = ptFlux[b3 + 2] * perRadian;
         putS(ap.x, ap.y, ap.z, r, g, b, 0);
         putS(ptFar[a3], ptFar[a3 + 1], ptFar[a3 + 2], r, g, b, 1);
         putS(ptFar[b3], ptFar[b3 + 1], ptFar[b3 + 2], r, g, b, 1);
@@ -1530,12 +1547,30 @@ class Laser {
   }
 
   /**
-   * The renderer instance a fixture handle belongs to.
+   * The stream at a laser's input, for the galvo analysis: what its Protocol
+   * feeds it, followed through Thru, without the test pattern or Mode, which
+   * are the laser's own.
    *
    * @static
    * @param {Object} fixture
-   * @returns {Object|null}
+   * @returns {Object|null} `{ protocol, address, service, via, params }`
    */
+  static inputFeedFor(fixture) {
+    const laser = Laser.instanceFor(fixture);
+    if (!laser) return null;
+    const feed = laser.resolveFeed(laser._settingsAt(), new Set([laser]));
+    if (!feed) return null;
+    const via = feed.via
+      ? (feed.via.fixtureHandle && feed.via.fixtureHandle.name) || 'another laser' : null;
+    return {
+      protocol: feed.protocol,
+      address: feed.address || null,
+      service: feed.service === undefined ? null : feed.service,
+      via,
+      params: laser._params || {},
+    };
+  }
+
   /**
    * Draws every laser's beam into the halo's source, as the mover beams are:
    * plain sums with alpha carrying luminance times distance, at the target's

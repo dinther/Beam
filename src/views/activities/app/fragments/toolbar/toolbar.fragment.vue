@@ -35,6 +35,10 @@
       v-model="laserClipsPopupState"
       :fixture-id="laserClipsFixtureId"
     />
+    <galvo-popup
+      v-model="galvoPopupState"
+      :fixture-id="galvoFixtureId"
+    />
     <wheels-popup
       v-model="wheelsPopupState"
       :fixture-ids="wheelsFixtureIds"
@@ -58,6 +62,7 @@ import ProjectPopup from './_popups/popup.project.vue';
 import VideoPopup from './_popups/popup.video.vue';
 import LaserClipsPopup from './_popups/popup.laserclips.vue';
 import WheelsPopup from './_popups/popup.wheels.vue';
+import GalvoPopup from './_popups/popup.galvo.vue';
 
 export default {
   name: 'ToolbarFragment',
@@ -74,6 +79,7 @@ export default {
     VideoPopup,
     LaserClipsPopup,
     WheelsPopup,
+    GalvoPopup,
   },
   data() {
     return {
@@ -96,6 +102,9 @@ export default {
       wheelsFixtureIds: [],
       /** The laser the Clip list window edits, by fixture id. */
       laserClipsFixtureId: null,
+      galvoPopupState: false,
+      /** The laser the Galvo analysis window reads, by fixture id. */
+      galvoFixtureId: null,
       /** Whether Beam is in sender mode, and who else is on its universes. */
       sending: false,
       otherSenders: [],
@@ -383,6 +392,7 @@ export default {
     // A laser's clip list opens from its Fixture settings.
     EventBus.on('open_laser_clips', this.openLaserClips);
     EventBus.on('open_wheels', this.openWheels);
+    EventBus.on('open_galvo_analysis', this.openGalvo);
     window.addEventListener('keydown', this.onVideoInputsKey);
     this.$show.on('videoCropsDropped', (names) => {
       EventBus.emit('app_error', new Error(
@@ -410,8 +420,14 @@ export default {
     EventBus.off('open_video_inputs', this.openVideoInputs);
     EventBus.off('open_laser_clips', this.openLaserClips);
     EventBus.off('open_wheels', this.openWheels);
+    EventBus.off('open_galvo_analysis', this.openGalvo);
   },
   methods: {
+    /** @param {Object} from `{ fixtureId }`, the laser to analyse */
+    openGalvo(from = null) {
+      this.galvoFixtureId = from && typeof from.fixtureId === 'number' ? from.fixtureId : null;
+      this.galvoPopupState = true;
+    },
     /**
      * @param {Object} from `{ fixtureId }`, the laser to edit
      */

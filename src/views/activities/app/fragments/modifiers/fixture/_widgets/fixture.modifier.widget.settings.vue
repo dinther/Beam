@@ -309,6 +309,16 @@
             </uk-flex>
           </template>
           <span class="hint">{{ inputStatus }}</span>
+          <!-- How hard the input stream is on the galvos. -->
+          <uk-flex
+            :gap="8"
+            class="row"
+          >
+            <uk-button
+              label="Galvo analysis…"
+              @click="openGalvo"
+            />
+          </uk-flex>
         </template>
 
         <uk-flex
@@ -1957,6 +1967,9 @@ export default {
     /** Opens the Clip list window on this laser. */
     editClips() {
       if (this.fixture) EventBus.emit('open_laser_clips', { fixtureId: this.fixture.id });
+    },
+    openGalvo() {
+      if (this.fixture) EventBus.emit('open_galvo_analysis', { fixtureId: this.fixture.id });
     },
     /** The Clip list window changed this laser; read it again. */
     onClipsChanged() {

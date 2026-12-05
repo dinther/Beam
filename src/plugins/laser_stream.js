@@ -292,6 +292,30 @@ class LaserStream {
     this.ponk = new Map();
     this.unsubscribe = null;
     this.enabled = false;
+    /** Listeners to one stream's batches, by stream key. */
+    this.taps = new Map();
+  }
+
+  /**
+   * Hands every batch one DAC stream plays to `fn`, as it arrives.
+   *
+   * @public
+   * @param {String} protocol
+   * @param {String|null} address
+   * @param {Number|null} service
+   * @param {Function} fn called with `(rate, points)`
+   * @returns {Function} stops it
+   */
+  tap(protocol, address, service, fn) {
+    const key = streamKey(protocol, address || null, service === undefined ? null : service);
+    if (!this.taps.has(key)) this.taps.set(key, new Set());
+    this.taps.get(key).add(fn);
+    return () => {
+      const set = this.taps.get(key);
+      if (!set) return;
+      set.delete(fn);
+      if (!set.size) this.taps.delete(key);
+    };
   }
 
   /**
@@ -385,6 +409,8 @@ class LaserStream {
       this.buffers.set(key, buffer);
     }
     buffer.push(batch.rate || 0, batch.points);
+    const listeners = this.taps.get(key);
+    if (listeners) listeners.forEach((fn) => fn(buffer.rate, batch.points));
   }
 
   /**

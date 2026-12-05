@@ -247,19 +247,19 @@ export class LaserFigure {
       ax[0] = px[from]; ay[0] = py[from];
       af[0] = 0; af[1] = 0; af[2] = 0;
       for (let i = from; i < to; i += 1) {
-        // A point's flux belongs to the stroke it starts.
-        const s3 = (m - 1) * 3;
-        af[s3] += flux[i * 3]; af[s3 + 1] += flux[i * 3 + 1]; af[s3 + 2] += flux[i * 3 + 2];
+        // A point's flux belongs to the stroke that arrives at it: the mirror
+        // travels towards a sample with that sample's colour on.
         const j = i + 1;
+        const s3 = (m - 1) * 3;
+        af[s3] += flux[j * 3]; af[s3 + 1] += flux[j * 3 + 1]; af[s3 + 2] += flux[j * 3 + 2];
         if (j === to || Math.hypot(px[j] - ax[m - 1], py[j] - ay[m - 1]) >= half) {
           ax[m] = px[j]; ay[m] = py[j];
           af[m * 3] = 0; af[m * 3 + 1] = 0; af[m * 3 + 2] = 0;
           m += 1;
         }
       }
-      // The last point ends the strip; its flux goes to the last stroke.
-      const e3 = (m - 2) * 3;
-      af[e3] += flux[to * 3]; af[e3 + 1] += flux[to * 3 + 1]; af[e3 + 2] += flux[to * 3 + 2];
+      // The first point starts the strip; its flux goes to the first stroke.
+      af[0] += flux[from * 3]; af[1] += flux[from * 3 + 1]; af[2] += flux[from * 3 + 2];
       if (m === 2 && Math.hypot(ax[1] - ax[0], ay[1] - ay[0]) < half * 0.25) {
         dot(ax[0], ay[0], af[0], af[1], af[2]);
         return;
