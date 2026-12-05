@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-alpha.29
+
+### Lasers
+
+- A laser fed over a DAC protocol draws the last 100 ms of its stream, weighted with a Hann taper, instead of an even 50 ms. A figure that does not fill a whole number of loops in the window no longer flickers between frames: about 1 % RMS where it was about 23 % for an 840-point loop at 30 kpps, with the same total light. Clips and Ponk frames are unchanged.
+
 ## 0.1.0-alpha.28
 
 ### Lasers
